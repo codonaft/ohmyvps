@@ -15,7 +15,7 @@ install_rust_crate() {
   git="$2"
   version="$3"
   echo "installing ${bin}"
-  cargo install --force --locked --rev "${version}" --git "${git}"
+  cargo install --jobs 1 --force --locked --rev "${version}" --git "${git}"
   mkdir -p /tmp/bin
   mv ~/.cargo/bin/${bin} /tmp/bin/
 }
@@ -309,7 +309,7 @@ END
 
 echo 'installing rust apps'
 apk add --update --no-cache gcc musl-dev rustup
-adduser -h /mnt/rust rust
+adduser -D -h /mnt/rust rust
 su rust -c "
   rustup-init -y --profile minimal --default-toolchain '${RUST_VERSION}' --target '$(uname -m)-unknown-linux-musl' && source ~/.cargo/env || :
   rustc --print target-cpus | grep native | sed 's|.* (currently ||;s|)\\.||' >/tmp/target-cpu
