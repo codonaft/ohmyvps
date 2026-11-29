@@ -24,7 +24,7 @@
 
 set -eu
 
-export PACKAGES='bash git gnupg htop nftables rsync sed tmux vim wget yq'
+export PACKAGES='bash git gnupg nftables rsync sed vim wget yq'
 export ALPINE_MIRROR='https://dl-cdn.alpinelinux.org/alpine'
 
 BOOT_AND_INSTALL_ALPINE='Boot and Install Alpine'
@@ -128,7 +128,7 @@ case "${action}" in
     ;;
   "${INSTALL_ALPINE}")
     for i in readline bash macchanger sed ; do
-      apk add --force-non-repository "/var/cache/apk/$i"*.apk || :
+      apk add --force-non-repository "/var/cache/apk/$i"*.apk || apk add "$i" || :
     done
     ohmyvps/alpine/03-install.sh
     ;;
