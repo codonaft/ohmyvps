@@ -37,6 +37,7 @@ nft add rule inet filter nat_output ip6 daddr '{ 2620:fe::fe, 2620:fe::9, 2620:f
 
 grow-allow-and-ban-lists.sh
 
+nft add rule inet filter input icmpv6 type '{ nd-neighbor-solicit, nd-neighbor-advert, nd-router-advert, nd-router-solicit, destination-unreachable, packet-too-big, time-exceeded, parameter-problem }' accept
 nft add rule inet filter input iifname 'lo' accept
 nft add rule inet filter input 'tcp flags != syn / fin,syn,rst,ack' ct state new drop
 nft add rule inet filter input ct state invalid drop

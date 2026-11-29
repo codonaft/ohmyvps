@@ -54,10 +54,6 @@ maybe_set_apk_repos
 apk add nftables || :
 enable_firewall
 
-for i in $(sed 's|\s|\n|g' <<<"${PACKAGES}") ; do
-  apk add "$i"
-done
-
 export CXXFLAGS="${CFLAGS}"
 export FCFLAGS="${CFLAGS}"
 export FFLAGS="${CFLAGS}"
@@ -136,6 +132,10 @@ setup-alpine -e -f .answers.conf
 mount --rbind /dev /mnt/dev
 mount --rbind /sys /mnt/sys
 mount --rbind /proc /mnt/proc
+
+for i in $(sed 's|\s|\n|g' <<<"${PACKAGES}") ; do
+  apk add "$i"
+done
 
 [ -d alpine-root ] && rsync --archive --no-perms --no-group --no-owner --chmod=go-w alpine-root/ /mnt/
 

@@ -7,9 +7,6 @@ nft add chain inet filter input '{ type filter hook input priority 0; policy acc
 nft add chain inet filter output '{ type filter hook output priority 0; policy accept; }' || :
 nft add chain inet filter nat_output '{ type nat hook output priority -100; policy accept; }' || :
 
-# some VPSes require incoming ICMPv6 from gateway to be allowed (perhaps Neighbor Discovery Protocol related)
-[ -n "${WAN_IPV6_GW}" ] && nft add rule inet filter input ip6 saddr "${WAN_IPV6_GW}" icmpv6 accept || :
-
 # disallow some of the legacy unencrypted protocols
 nft add rule inet filter output tcp dport '{ 20, 21, 23, 25, 49, 69, 80, 109, 110, 119, 143, 161, 162, 194, 389, 513, 514, 5060, 6667, 8080 }' reject
 nft add rule inet filter output udp dport '{ 69, 194, 389, 513, 514, 5060 }' reject

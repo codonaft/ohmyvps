@@ -36,6 +36,7 @@ export ENABLE_FIREWALL='enable_firewall() {
   nft flush ruleset
   nft add table inet filter
   nft add chain inet filter input "{ type filter hook input priority 0; policy accept; }"
+  nft add rule inet filter input icmpv6 type "{ nd-neighbor-solicit, nd-neighbor-advert, nd-router-advert, nd-router-solicit, destination-unreachable, packet-too-big, time-exceeded, parameter-problem }" accept
   nft add rule inet filter input iifname "lo" accept
   nft add rule inet filter input "tcp flags != syn / fin,syn,rst,ack" ct state new drop
   nft add rule inet filter input ct state invalid drop
