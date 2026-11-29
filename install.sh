@@ -24,7 +24,7 @@
 
 set -eu
 
-export PACKAGES='bash git gnupg nftables rsync sed vim wget yq'
+export PACKAGES='bash git gnupg nftables rsync sed vim yq'
 export ALPINE_MIRROR='https://dl-cdn.alpinelinux.org/alpine'
 
 BOOT_AND_INSTALL_ALPINE='Boot and Install Alpine'
@@ -91,7 +91,7 @@ maybe_set_apk_repos
 
 if wan_is_up ; then
   set -- "${PACKAGES}"
-  which apk && apk add $@
+  which apk && apk add --update --no-cache $@
   which apt && apt -y --no-install-recommends install $@
 
   enable_firewall
@@ -129,7 +129,11 @@ case "${action}" in
     ;;
   "${INSTALL_ALPINE}")
     for i in readline bash macchanger sed ; do
-      apk add --force-non-repository "/var/cache/apk/$i"*.apk || apk add "$i" || :
+      if [ -e "/var/cache/apk/"*.apk ] ; then
+        apk add --no-cache --force-non-repository "/var/cache/apk/$i"*.apk || :
+      else
+        apk add --update --no-cache "$i" || :
+      fi
     done
     ohmyvps/alpine/03-install.sh
     ;;

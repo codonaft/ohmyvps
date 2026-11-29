@@ -42,6 +42,14 @@ deluser --remove-home alpine || :
 umount -l /mnt/{dev,sys,proc} || :
 umount -l /mnt || :
 
+swapoff -a || :
+
+if git diff --quiet -- 02-config.sh ; then
+  sed --in-place "s|^\\(export ALPINE_SHORT_VERSION=\\).*$|\1'$(cat /etc/alpine-release | sed 's|\.[0-9]*$||')'|" 02-config.sh
+  sed --in-place "s|^\\(export TARGET_DISK=\\).*$|\1'$(ls -1 /dev/{sda,vda,nvme0n1} 2>/dev/null | head -1)'|" 02-config.sh
+  vim 02-config.sh
+fi
+
 source 02-config.sh
 
 if ! wan_is_up ; then
@@ -51,7 +59,7 @@ if ! wan_is_up ; then
 fi
 
 maybe_set_apk_repos
-apk add nftables || :
+apk add --update --no-cache nftables || :
 enable_firewall
 
 export CXXFLAGS="${CFLAGS}"
@@ -63,11 +71,11 @@ echo "USEROPTS='none'" >>.answers.conf
 echo "APKREPOSOPTS='$(cat /etc/apk/repositories)'" >>.answers.conf
 echo "INTERFACESOPTS='$(cat /etc/network/interfaces)'" >>.answers.conf
 
-apk add e2fsprogs sfdisk ||:
+apk del git gnupg nftables vim yq || : # surviving on low RAM machines
 mount | grep -q "${TARGET_DISK}" && {
   echo 'target disk is mounted, fixing it'
   disk_file=$(basename "${TARGET_DISK}")
-  cp -r /.modloop /root/
+  cp -a /.modloop /root/
   cp -a /media/"${disk_file}"*/apks /root/
   umount /.modloop /media/${disk_file}*
   ln -sf /root/.modloop/modules /lib/modules
@@ -84,6 +92,7 @@ mount | grep -q "${TARGET_DISK}" && {
 root_partition="${TARGET_DISK}1"
 [ "${FORMAT_DISK}" = '1' ] && {
   echo 'creating partition table and filesystem'
+  apk add --update --no-cache e2fsprogs sfdisk ||:
 
   for i in "${TARGET_DISK}"?* ; do
     dd if=/dev/zero of=${i} bs=4K count=1K || :
@@ -93,6 +102,7 @@ root_partition="${TARGET_DISK}1"
 
   echo 'type=83' | sfdisk "${TARGET_DISK}"
   sync_all
+  sleep 5s
 
   [ ! -e "${root_partition}" ] && {
     disk=$(sed 's|/dev/||' <<<"${TARGET_DISK}")
@@ -116,14 +126,14 @@ root_partition="${TARGET_DISK}1"
 
 mount -t ext4 -o "${MOUNT_OPTS}" "${root_partition}" /mnt
 
+SWAP_FILE='/mnt/swapfile'
 read -r swap_total mem_free < <(free -m | awk '/^Swap:/{s=$2} /^Mem:/{m=$4} END{print s, m}')
-if [ "${swap_total}" -eq 0 ] && [ "${mem_free}" -lt 500 ] ; then
+if [ "${swap_total}" -eq '0' ] && [ "${mem_free}" -lt '1300' ] ; then
   echo 'too little memory, enabling swap'
-  swap_file='/mnt/swapfile'
-  fallocate -l "1G" "${swap_file}" || :
-  chmod 600 "${swap_file}"
-  mkswap "${swap_file}"
-  swapon "${swap_file}"
+  fallocate -l '1G' "${SWAP_FILE}" || :
+  chmod 600 "${SWAP_FILE}"
+  mkswap "${SWAP_FILE}"
+  swapon "${SWAP_FILE}"
   mount -o remount,size=1G /
 fi
 
@@ -134,7 +144,7 @@ mount --rbind /sys /mnt/sys
 mount --rbind /proc /mnt/proc
 
 for i in $(sed 's|\s|\n|g' <<<"${PACKAGES}") ; do
-  apk add "$i"
+  apk add --update --no-cache "$i"
 done
 
 [ -d alpine-root ] && rsync --archive --no-perms --no-group --no-owner --chmod=go-w alpine-root/ /mnt/
@@ -298,24 +308,25 @@ cat /etc/alpine-release || :
 END
 
 echo 'installing rust apps'
-apk add --update --no-cache gcc musl-dev rustup
-setup-user rust
+apk add --update --no-cache cargo gcc musl-dev rust rustup
+adduser -h /mnt/rust rust
 su rust -c "
-  rustup-init -y --profile minimal --default-toolchain '${RUST_VERSION}' --target '$(uname -m)-unknown-linux-musl'
-  source ~/.cargo/env
+  rustup-init -y --profile minimal --default-toolchain '${RUST_VERSION}' --target '$(uname -m)-unknown-linux-musl' && source ~/.cargo/env || :
   rustc --print target-cpus | grep native | sed 's|.* (currently ||;s|)\\.||' >/tmp/target-cpu
   $(declare -f install_rust_crate)
   install_rust_crate 'quicssh-rs' 'https://github.com/aruz/quicssh-rs' '${QUICSSH_VERSION}'"
 mv /tmp/bin/* /mnt/usr/local/bin/
 mv /tmp/target-cpu /mnt/etc/
 chown root:root /mnt/{etc/target-cpu,usr/local/bin/*}
+rm -rf /mnt/rust
 
 sync_all
+swapoff -a || :
+rm -f "${SWAP_FILE}"
 
+sync_all
 umount -l /mnt/{dev,sys,proc} || :
 umount -l /mnt || :
-swapoff -a || :
-
 sync_all
 
 echo 'INSTALLATION SUCCESS! You can reboot now.'

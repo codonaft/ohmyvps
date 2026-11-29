@@ -104,7 +104,7 @@ export ADD_TO_DEFAULT_RUNLEVEL=(
 # NOTE: if the newest image contains some breaking change, use the older supported version from https://alpinelinux.org/releases
 export ALPINE_SHORT_VERSION=''
 
-export RUST_VERSION='1.100.0'
+export RUST_VERSION='1.100.1'
 export QUICSSH_VERSION='1fd2c5611f1e7d62ef32111abb19b21bbd8dea79'
 
 export CFLAGS='-O3 -pipe -march=native -mno-rdrnd -fPIE -fPIC -fstack-protector-all -fstack-clash-protection --param ssp-buffer-size=4 -Wstack-protector -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=2 -fdiagnostics-color=always'
