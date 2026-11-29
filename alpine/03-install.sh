@@ -67,7 +67,7 @@ echo "USEROPTS='none'" >>.answers.conf
 echo "APKREPOSOPTS='$(cat /etc/apk/repositories)'" >>.answers.conf
 echo "INTERFACESOPTS='$(cat /etc/network/interfaces)'" >>.answers.conf
 
-apk add e2fsprogs gcc musl-dev sfdisk ||:
+apk add e2fsprogs sfdisk ||:
 mount | grep -q "${TARGET_DISK}" && {
   echo 'target disk is mounted, fixing it'
   disk_file=$(basename "${TARGET_DISK}")
@@ -99,8 +99,8 @@ root_partition="${TARGET_DISK}1"
   sync_all
 
   [ ! -e "${root_partition}" ] && {
-    disk=$(sed 's|/dev/||' <<< ${TARGET_DISK})
-    partition=$(sed 's|/dev/||' <<< ${root_partition})
+    disk=$(sed 's|/dev/||' <<<"${TARGET_DISK}")
+    partition=$(sed 's|/dev/||' <<<"${root_partition}")
     dev="/sys/block/${disk}/${partition}/dev"
     IFS=: read -r major minor <"${dev}"
     mknod -m 660 "${root_partition}" b "${major}" "${minor}"
@@ -119,6 +119,18 @@ root_partition="${TARGET_DISK}1"
 # quit
 
 mount -t ext4 -o "${MOUNT_OPTS}" "${root_partition}" /mnt
+
+read -r swap_total mem_free < <(free -m | awk '/^Swap:/{s=$2} /^Mem:/{m=$4} END{print s, m}')
+if [ "${swap_total}" -eq 0 ] && [ "${mem_free}" -lt 500 ] ; then
+  echo 'too little memory, enabling swap'
+  swap_file='/mnt/swapfile'
+  fallocate -l "1G" "${swap_file}" || :
+  chmod 600 "${swap_file}"
+  mkswap "${swap_file}"
+  swapon "${swap_file}"
+  mount -o remount,size=1G /
+fi
+
 setup-alpine -e -f .answers.conf
 
 mount --rbind /dev /mnt/dev
@@ -286,7 +298,7 @@ cat /etc/alpine-release || :
 END
 
 echo 'installing rust apps'
-apk add --update --no-cache rustup
+apk add --update --no-cache gcc musl-dev rustup
 setup-user rust
 su rust -c "
   rustup-init -y --profile minimal --default-toolchain '${RUST_VERSION}' --target '$(uname -m)-unknown-linux-musl'
@@ -302,6 +314,9 @@ sync_all
 
 umount -l /mnt/{dev,sys,proc} || :
 umount -l /mnt || :
+swapoff -a || :
+
+sync_all
 
 echo 'INSTALLATION SUCCESS! You can reboot now.'
 
