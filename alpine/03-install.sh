@@ -308,7 +308,7 @@ cat /etc/alpine-release || :
 END
 
 echo 'installing rust apps'
-apk add --update --no-cache cargo gcc musl-dev rust rustup
+apk add --update --no-cache gcc musl-dev rustup
 adduser -h /mnt/rust rust
 su rust -c "
   rustup-init -y --profile minimal --default-toolchain '${RUST_VERSION}' --target '$(uname -m)-unknown-linux-musl' && source ~/.cargo/env || :
