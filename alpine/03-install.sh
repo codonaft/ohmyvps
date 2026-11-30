@@ -74,6 +74,8 @@ if ! wan_is_up ; then
   rc-service networking start || :
 fi
 
+chattr +i /etc/resolv.conf || :
+
 maybe_set_apk_repos
 apk add --update --no-cache nftables || :
 enable_firewall
