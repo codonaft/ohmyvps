@@ -52,6 +52,14 @@ fi
 
 source 02-config.sh
 
+[ -d alpine-root ] && {
+  [ "${RANDOM_MAC}" = '1' ] && {
+    sed --in-place '/^\s*exit$/d' alpine-root/etc/network/if-pre-up.d/random-mac.sh || :
+  }
+  cp -f alpine-root/etc/network/if-pre-up.d/random-mac.sh /etc/network/if-pre-up.d/ || :
+  cp -f alpine-root/etc/network/ifupdown-ng.conf /etc/network/ || :
+}
+
 if ! wan_is_up ; then
   setup-dns 9.9.9.9 1.1.1.2 || :
   setup-interfaces || :
@@ -62,6 +70,13 @@ maybe_set_apk_repos
 apk add --update --no-cache nftables || :
 enable_firewall
 
+low_mem='0'
+read -r swap_total mem_free < <(free -m | awk '/^Swap:/{s=$2} /^Mem:/{m=$4} END{print s, m}')
+if [ "${swap_total}" -eq '0' ] && [ "${mem_free}" -lt '1300' ] ; then
+  low_mem='1'
+  apk del git gnupg nftables vim yq || :
+fi
+
 export CXXFLAGS="${CFLAGS}"
 export FCFLAGS="${CFLAGS}"
 export FFLAGS="${CFLAGS}"
@@ -71,7 +86,6 @@ echo "USEROPTS='none'" >>.answers.conf
 echo "APKREPOSOPTS='$(cat /etc/apk/repositories)'" >>.answers.conf
 echo "INTERFACESOPTS='$(cat /etc/network/interfaces)'" >>.answers.conf
 
-apk del git gnupg nftables vim yq || : # surviving on low RAM machines
 mount | grep -q "${TARGET_DISK}" && {
   echo 'target disk is mounted, fixing it'
   disk_file=$(basename "${TARGET_DISK}")
@@ -127,14 +141,13 @@ root_partition="${TARGET_DISK}1"
 mount -t ext4 -o "${MOUNT_OPTS}" "${root_partition}" /mnt
 
 SWAP_FILE='/mnt/swapfile'
-read -r swap_total mem_free < <(free -m | awk '/^Swap:/{s=$2} /^Mem:/{m=$4} END{print s, m}')
-if [ "${swap_total}" -eq '0' ] && [ "${mem_free}" -lt '1300' ] ; then
+if [ "${low_mem}" -eq '1' ] ; then
   echo 'too little memory, enabling swap'
-  fallocate -l '1G' "${SWAP_FILE}" || :
+  fallocate -l 800M "${SWAP_FILE}" || :
   chmod 600 "${SWAP_FILE}"
   mkswap "${SWAP_FILE}"
   swapon "${SWAP_FILE}"
-  mount -o remount,size=1G /
+  mount -o remount,size=800M /
 fi
 
 setup-alpine -e -f .answers.conf
@@ -148,6 +161,7 @@ for i in $(sed 's|\s|\n|g' <<<"${PACKAGES}") ; do
 done
 
 [ -d alpine-root ] && rsync --archive --no-perms --no-group --no-owner --chmod=go-w alpine-root/ /mnt/
+[ "${low_mem}" -eq '1' ] && apk del rsync || :
 
 sed --in-place "s|^default_kernel_opts=\"quiet \(.*\)\"$|default_kernel_opts=\"\1 ${KERNEL_OPTS}\"|g;s|^default=.*\$|default=virt|" /mnt/etc/update-extlinux.conf # affects grub as well
 sed --in-place "s|^#Port 22|Port ${SSH_PORT}|;s|^#PasswordAuthentication yes|PasswordAuthentication no|;s|^AllowTcpForwarding no|AllowTcpForwarding yes|" /mnt/etc/ssh/sshd_config
@@ -321,12 +335,16 @@ chown root:root /mnt/{etc/target-cpu,usr/local/bin/*}
 rm -rf /mnt/rust
 
 sync_all
-swapoff -a || :
-rm -f "${SWAP_FILE}"
+if [ "${low_mem}" -eq '1' ] ; then
+  apk del gcc musl-dev rustup || :
+  rm -rf /var/cache/apks || :
+fi
+swapoff -a && rm -f "${SWAP_FILE}" || :
 
 sync_all
 umount -l /mnt/{dev,sys,proc} || :
 umount -l /mnt || :
+
 sync_all
 
 echo 'INSTALLATION SUCCESS! You can reboot now.'
