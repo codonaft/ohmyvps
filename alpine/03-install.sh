@@ -2,6 +2,12 @@
 
 set -xeuo pipefail
 
+low_mem='0'
+read -r swap_total mem_free < <(free -m | awk '/^Swap:/{s=$2} /^Mem:/{m=$4} END{print s, m}')
+if [ "${swap_total}" -eq '0' ] && [ "${mem_free}" -lt '1300' ] ; then
+  low_mem='1'
+fi
+
 maybe_install_oh_my_zsh() {
   which zsh && {
     sh <(wget -O- 'https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh')
@@ -14,8 +20,10 @@ install_rust_crate() {
   bin="$1"
   git="$2"
   version="$3"
+  opts=()
   echo "installing ${bin}"
-  cargo install --jobs 1 --force --locked --rev "${version}" --git "${git}"
+  [ "${low_mem}" -eq '1' ] && opts+=(--jobs 1)
+  cargo install "${opts[@]}" --force --locked --rev "${version}" --git "${git}"
   mkdir -p /tmp/bin
   mv ~/.cargo/bin/${bin} /tmp/bin/
 }
@@ -70,10 +78,7 @@ maybe_set_apk_repos
 apk add --update --no-cache nftables || :
 enable_firewall
 
-low_mem='0'
-read -r swap_total mem_free < <(free -m | awk '/^Swap:/{s=$2} /^Mem:/{m=$4} END{print s, m}')
-if [ "${swap_total}" -eq '0' ] && [ "${mem_free}" -lt '1300' ] ; then
-  low_mem='1'
+if [ "${low_mem}" -eq '1' ] ; then
   apk del git gnupg nftables vim yq || :
 fi
 
