@@ -31,7 +31,7 @@ install_rust_crate() {
   mv ~/.cargo/bin/${bin} /tmp/bin/
 }
 
-for i in "${ENABLE_FIREWALL}" "${WAN_IS_UP}" "${MAYBE_SET_APK_REPOS}" "${SYNC_ALL}" ; do
+for i in "${ENABLE_FIREWALL}" "${WAN_IS_UP}" "${MAYBE_SET_APK_REPOS}" "${FIND_FIRST_DISK}" "${SYNC_ALL}" ; do
   eval "$i"
 done
 
@@ -56,12 +56,24 @@ umount -l /mnt || :
 swapoff -a || :
 
 if git diff --quiet -- 02-config.sh ; then
-  sed --in-place "s|^\\(export ALPINE_SHORT_VERSION=\\).*$|\1'$(cat /etc/alpine-release | sed 's|\.[0-9]*$||')'|" 02-config.sh
-  sed --in-place "s|^\\(export TARGET_DISK=\\).*$|\1'$(ls -1 /dev/{sda,vda,nvme0n1} 2>/dev/null | head -1)'|" 02-config.sh
+  short_version=$(cat /etc/alpine-release | sed 's|\.[0-9]*$||')
+  sed --in-place "s|^\\(export ALPINE_SHORT_VERSION=\\).*$|\1'${short_version}'|" 02-config.sh
+
+  apk add --update --no-cache util-linux || :
+  sed --in-place "s|^\\(export TARGET_DISK=\\).*$|\1'$(find_first_disk)'|" 02-config.sh
+  if [ "${low_mem}" -eq '1' ] ; then
+    apk del util-linux
+  fi
+
   vim 02-config.sh
 fi
 
 source 02-config.sh
+
+[ -z "${TARGET_DISK}" ] && {
+  echo 'TARGET_DISK is not set'
+  exit 1
+}
 
 [ -d alpine-root ] && {
   [ "${RANDOM_MAC}" = '1' ] && {
@@ -339,6 +351,7 @@ su rust -c "
   rustc --print target-cpus | grep native | sed 's|.* (currently ||;s|)\\.||' >/tmp/target-cpu
   $(declare -f install_rust_crate)
   install_rust_crate 'quicssh-rs' 'https://github.com/aruz/quicssh-rs' '${QUICSSH_VERSION}'"
+
 mv /tmp/bin/* /mnt/usr/local/bin/
 mv /tmp/target-cpu /mnt/etc/
 chown root:root /mnt/{etc/target-cpu,usr/local/bin/*}

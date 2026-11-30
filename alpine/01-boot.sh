@@ -60,7 +60,9 @@ APKOVL='ohmyvps.apkovl.tar.gz'
 TMPAPKOVL='/tmp/apkovl'
 VIRTUAL_REQUEST='.[] | select(.title == "Virtual")'
 
-eval "${SYNC_ALL}"
+for i in "${SYNC_ALL}" "${FIND_FIRST_DISK}" ; do
+  eval "$i"
+done
 
 arch=$(uname -m)
 alpine_latest_stable="${ALPINE_MIRROR}/latest-stable"

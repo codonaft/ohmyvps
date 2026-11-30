@@ -24,7 +24,7 @@
 
 set -eu
 
-export PACKAGES='bash git gnupg nftables rsync sed tmux vim yq'
+export PACKAGES='bash git gnupg nftables rsync sed tmux util-linux vim yq'
 export ALPINE_MIRROR='https://dl-cdn.alpinelinux.org/alpine'
 
 BOOT_AND_INSTALL_ALPINE='Boot and Install Alpine'
@@ -55,6 +55,13 @@ export MAYBE_SET_APK_REPOS="maybe_set_apk_repos() {
     alpine_current=\${ALPINE_MIRROR}/v\${short_version}
     setup-apkrepos \${alpine_current}/main \${alpine_current}/community
   fi
+}"
+
+export FIND_FIRST_DISK="find_first_disk() {
+  {
+    lsblk --filter 'TYPE==\"disk\"' --output NAME --noheadings | sed 's|^|/dev/|' || \
+      ls -1 /dev/{sda,vda,nvme0n1} 2>/dev/null
+  } | head -n1
 }"
 
 export SYNC_ALL='sync_all() {
