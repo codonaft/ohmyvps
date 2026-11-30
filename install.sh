@@ -24,7 +24,7 @@
 
 set -eu
 
-export PACKAGES='bash git gnupg nftables rsync sed vim yq'
+export PACKAGES='bash git gnupg nftables rsync sed tmux vim yq'
 export ALPINE_MIRROR='https://dl-cdn.alpinelinux.org/alpine'
 
 BOOT_AND_INSTALL_ALPINE='Boot and Install Alpine'
@@ -128,14 +128,14 @@ case "${action}" in
     ohmyvps/alpine/01-boot.sh
     ;;
   "${INSTALL_ALPINE}")
-    for i in readline bash macchanger sed ; do
+    for i in readline bash macchanger sed ncurses-terminfo-base tmux ; do
       if [ -e "/var/cache/apk/"*.apk ] ; then
         apk add --no-cache --force-non-repository "/var/cache/apk/$i"*.apk || :
       else
         apk add --update --no-cache "$i" || :
       fi
     done
-    ohmyvps/alpine/03-install.sh
+    ohmyvps/alpine/03-run-tmux.sh
     ;;
   "${INSTALL_GENTOO}")
     ohmyvps/gentoo/01-run-tmux.sh

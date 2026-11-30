@@ -39,4 +39,4 @@ You'll need a disk with `dos` partition table and with a **single** primary ext4
 None of the files in `alpine-root/` are strictly required, you can remove entire directory using other tty on this step (although this wasn't heavily tested) and do manual configuration before/after installation.
 
 ## Troubleshooting
-Failure? Make changes and restart `/ohmyvps/install.sh`.
+Failure? Make changes and restart `./04-install.sh`.
