@@ -326,7 +326,7 @@ etckeeper init || :
 etckeeper commit Initial || :
 cd /
 
-setup-apkrepos https://dl-cdn.alpinelinux.org/alpine/latest-stable/{main,community} || :
+setup-apkrepos https://dl-cdn.alpinelinux.org/latest-stable/{main,community} || :
 chattr +i /etc/apk/repositories || :
 
 apk add --no-cache --upgrade apk-tools 2>>/dev/stdout || :

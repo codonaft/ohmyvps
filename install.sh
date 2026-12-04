@@ -25,7 +25,7 @@
 set -eu
 
 export PACKAGES='bash git gnupg nftables rsync sed tmux util-linux vim yq'
-export ALPINE_MIRROR='https://dl-cdn.alpinelinux.org/alpine'
+export ALPINE_MIRROR='https://dl-cdn.alpinelinux.org'
 
 BOOT_AND_INSTALL_ALPINE='Boot and Install Alpine'
 INSTALL_ALPINE='Install Alpine'

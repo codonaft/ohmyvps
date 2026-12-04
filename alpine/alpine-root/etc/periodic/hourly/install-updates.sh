@@ -40,8 +40,23 @@ for i in "${APKS[@]}" ; do
 done
 
 eject LABEL=cidata || :
+
+short_version=$(sed 's|\.[0-9]*$||' </etc/alpine-release)
+new_branch=$(wget -qO- "https://cdn.alpinelinux.org/latest-stable/releases/$(uname -m)/latest-releases.yaml" | yq -r '.[] | select(.title == "Virtual") | .branch')
 apk add --no-cache --upgrade apk-tools 2>>/dev/stdout | logger || :
 apk upgrade --no-cache --available 2>>/dev/stdout | logger
+
+if [[ "${new_branch}" != "v${short_version}" ]] ; then
+  logger "migrating to Alpine ${new_branch}"
+
+  chattr -i /etc/apk/repositories || :
+  setup-apkrepos https://dl-cdn.alpinelinux.org/${new_branch}/{main,community} || :
+  chattr +i /etc/apk/repositories || :
+
+  apk add --no-cache --upgrade apk-tools 2>>/dev/stdout | logger || :
+  apk upgrade --no-cache --available 2>>/dev/stdout | logger
+fi
+
 apk del doas linux-lts openssh-server-pam syslinux tiny-cloud-alpine tiny-cloud || :
 rm -f /etc/motd
 
