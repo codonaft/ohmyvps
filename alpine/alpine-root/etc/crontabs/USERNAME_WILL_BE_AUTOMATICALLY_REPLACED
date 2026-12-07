@@ -3,7 +3,7 @@
 */5	*	*	*	*	run-parts $HOME/.periodic/5min
 */15	*	*	*	*	run-parts $HOME/.periodic/15min
 0	*	*	*	*	run-parts $HOME/.periodic/hourly
-0	2	*	*	*	run-parts $HOME/.periodic/daily
+20	2	*	*	*	run-parts $HOME/.periodic/daily
 30	3	*	*	6	run-parts $HOME/.periodic/weekly
-0	5	1	*	*	run-parts $HOME/.periodic/monthly
+40	5	1	*	*	run-parts $HOME/.periodic/monthly
 
