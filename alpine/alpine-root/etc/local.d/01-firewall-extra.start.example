@@ -8,6 +8,7 @@ nft add chain inet filter output '{ type filter hook output priority 0; policy a
 nft add chain inet filter nat_output '{ type nat hook output priority -100; policy accept; }' || :
 
 # disallow some of the legacy unencrypted protocols
+nft add rule inet filter output oifname 'lo' accept
 nft add rule inet filter output tcp dport '{ 20, 21, 23, 25, 49, 69, 80, 109, 110, 119, 143, 161, 162, 194, 389, 513, 514, 5060, 6667, 8080 }' reject
 nft add rule inet filter output udp dport '{ 69, 194, 389, 513, 514, 5060 }' reject
 

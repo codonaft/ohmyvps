@@ -2,6 +2,8 @@
 
 set -xeuo pipefail
 
+swapoff -a || :
+
 low_mem='0'
 read -r swap_total mem_free < <(free -m | awk '/^Swap:/{s=$2} /^Mem:/{m=$4} END{print s, m}')
 if [ "${swap_total}" -eq '0' ] && [ "${mem_free}" -lt '1300' ] ; then
@@ -49,11 +51,10 @@ eject LABEL=cidata || :
 tiny-cloud --disable || :
 apk del tiny-cloud-alpine tiny-cloud || :
 deluser --remove-home alpine || :
+deluser --remove-home rust || :
 
 umount -l /mnt/{dev,sys,proc} || :
 umount -l /mnt || :
-
-swapoff -a || :
 
 if git diff --quiet -- 02-config.sh ; then
   short_version=$(cat /etc/alpine-release | sed 's|\.[0-9]*$||')
@@ -166,7 +167,7 @@ SWAP_FILE='/mnt/swapfile'
 if [ "${low_mem}" -eq '1' ] ; then
   echo 'too little memory, enabling swap'
   fallocate -l 800M "${SWAP_FILE}" || :
-  chmod 600 "${SWAP_FILE}"
+  chmod 00600 "${SWAP_FILE}"
   mkswap "${SWAP_FILE}"
   swapon "${SWAP_FILE}"
   mount -o remount,size=800M /
@@ -268,8 +269,8 @@ su - "${USERNAME}" -c '$(declare -f maybe_install_oh_my_zsh) ; maybe_install_oh_
 
 echo 'update mount points'
 mkdir -p -m 00000 /root/tmp /home/${USERNAME}/tmp
-echo 'tmpfs /root/tmp tmpfs nosuid,nodev,mode=1700,uid=0,gid=0,size=128M 0 0' >>/etc/fstab
-echo 'tmpfs /home/${USERNAME}/tmp tmpfs nosuid,nodev,mode=1700,uid=1000,gid=1000,size=128M 0 0' >>/etc/fstab
+echo 'tmpfs /root/tmp tmpfs nosuid,nodev,mode=1700,uid=0,gid=0,size=4M 0 0' >>/etc/fstab
+echo 'tmpfs /home/${USERNAME}/tmp tmpfs nosuid,nodev,mode=1700,uid=1000,gid=1000,size=4M 0 0' >>/etc/fstab
 echo 'proc /proc proc defaults,hidepid=invisible 0 0' >>/etc/fstab
 echo '/swapfile none swap defaults 0 0' >>/etc/fstab
 
@@ -346,10 +347,12 @@ END
 
 echo 'installing rust apps'
 apk add --update --no-cache gcc musl-dev rustup
-adduser -D -h /mnt/rust rust
+rust_home='/mnt/rust'
+adduser -D -h "${rust_home}" rust || :
 su rust -c "
   rustup-init -y --profile minimal --default-toolchain '${RUST_VERSION}' --target '$(uname -m)-unknown-linux-musl' && source ~/.cargo/env || :
   rustc --print target-cpus | grep native | sed 's|.* (currently ||;s|)\\.||' >/tmp/target-cpu
+  export CARGO_TARGET_DIR='${rust_home}'
   $(declare -f install_rust_crate)
   install_rust_crate 'quicssh-rs' 'https://github.com/aruz/quicssh-rs' '${QUICSSH_VERSION}'"
 
@@ -363,7 +366,7 @@ if [ "${low_mem}" -eq '1' ] ; then
   apk del gcc musl-dev rustup || :
   rm -rf /var/cache/apks || :
 fi
-swapoff -a && rm -f "${SWAP_FILE}" || :
+swapoff -a || :
 
 sync_all
 umount -l /mnt/{dev,sys,proc} || :

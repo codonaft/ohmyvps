@@ -136,7 +136,7 @@ post_emerge_packages() {
   [ -e /etc/containers/registries.conf ] && echo 'unqualified-search-registries = ["docker.io"]' >>/etc/containers/registries.conf
 
   mkdir -p -m 00000 "/home/${USERNAME}/tmp"
-  echo "tmpfs /home/${USERNAME}/tmp tmpfs nosuid,nodev,mode=1700,uid=1000,gid=1000,size=128M 0 0" >>/etc/fstab
+  echo "tmpfs /home/${USERNAME}/tmp tmpfs nosuid,nodev,mode=1700,uid=1000,gid=1000,size=4M 0 0" >>/etc/fstab
 
   maybe_install_oh_my_zsh
 
