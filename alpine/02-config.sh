@@ -43,6 +43,7 @@ export WORLD_PACKAGES=(
   curl
   #e2fsprogs-extra
   file
+  fio
   #gcompat
   grepcidr3
   gzip

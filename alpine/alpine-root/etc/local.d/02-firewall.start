@@ -25,15 +25,17 @@ if [ -f /usr/bin/tor ] ; then
   VADDR6=$(grep '^\s*VirtualAddrNetworkIPv6' /etc/tor/torrc | awk '{print $2}' | sed 's|\[||;s|\]||')
 
   if [ -n "${VADDR4}" ] ; then
-    nft add rule inet filter nat_output ip daddr "${VADDR4}" tcp redirect to :9052
+    nft add rule inet filter nat_output ip daddr "${VADDR4}" meta l4proto tcp redirect to ':9052' || :
   fi
   if [ -n "${VADDR6}" ] ; then
-    nft add rule inet filter nat_output ip6 daddr "${VADDR6}" tcp redirect to :9052
+    nft add rule inet filter nat_output ip6 daddr "${VADDR6}" meta l4proto tcp redirect to ':9052' || :
   fi
 fi
 
-nft add rule inet filter nat_output ip daddr '{ 9.9.9.9, 149.112.112.112, 9.9.9.11, 149.112.112.11, 9.9.9.10, 149.112.112.10 }' meta l4proto '{ tcp, udp }' dport 53 dnat to ':9953'
-nft add rule inet filter nat_output ip6 daddr '{ 2620:fe::fe, 2620:fe::9, 2620:fe::11, 2620:fe::fe:11, 2620:fe::10, 2620:fe::fe:10 }' meta l4proto '{ tcp, udp }' dport 53 dnat to ':9953'
+for p in tcp udp ; do
+  nft add rule inet filter nat_output ip daddr '{ 9.9.9.9, 149.112.112.112, 9.9.9.11, 149.112.112.11, 9.9.9.10, 149.112.112.10 }' "$p" dport 53 dnat to ':9953' || :
+  nft add rule inet filter nat_output ip6 daddr '{ 2620:fe::fe, 2620:fe::9, 2620:fe::11, 2620:fe::fe:11, 2620:fe::10, 2620:fe::fe:10 }' "$p" dport 53 dnat to ':9953' || :
+done
 
 grow-allow-and-ban-lists.sh
 

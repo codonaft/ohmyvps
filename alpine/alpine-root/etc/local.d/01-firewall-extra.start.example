@@ -41,14 +41,14 @@ if [ -f /usr/sbin/nginx ] ; then
 fi
 
 if [ -f /usr/bin/tor ] ; then
-  nft insert rule inet filter input iifname lo tcp dport 8118-9050 tcp sport 1-65000 accept
+  nft insert rule inet filter input iifname lo tcp dport 8118-9052 tcp sport 1-65000 accept || :
 fi
 
 if [ -f /usr/sbin/i2pd ] ; then
   #nft add rule inet filter input udp dport "${I2P_UDP}" accept
-  nft insert rule inet filter input iifname lo tcp dport 7070-4444 tcp sport 1-65000 accept
+  nft insert rule inet filter input iifname lo tcp dport 4444-7070 tcp sport 1-65000 accept || :
 fi
 
 if [ -f /usr/bin/tinyproxy ] ; then
-  nft insert rule inet filter input iifname lo tcp dport 8889 tcp sport 1-65000 accept
+  nft insert rule inet filter input iifname lo tcp dport 8889 tcp sport 1-65000 accept || :
 fi
