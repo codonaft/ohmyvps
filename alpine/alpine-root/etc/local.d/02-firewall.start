@@ -39,6 +39,12 @@ done
 
 grow-allow-and-ban-lists.sh
 
+# allow HTTP/HTTPS traffic from the rest of IPs
+[ -f /usr/sbin/nginx ] && {
+  nft add rule inet filter input tcp dport '{ 80, 443 }' accept
+  nft add rule inet filter input udp dport 443 accept
+}
+
 nft add rule inet filter input icmpv6 type '{ nd-neighbor-solicit, nd-neighbor-advert, nd-router-advert, nd-router-solicit, destination-unreachable, packet-too-big, time-exceeded, parameter-problem }' accept
 nft add rule inet filter input iifname 'lo' accept
 nft add rule inet filter input 'tcp flags != syn / fin,syn,rst,ack' ct state new drop

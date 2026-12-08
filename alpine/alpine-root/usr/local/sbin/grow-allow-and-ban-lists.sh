@@ -11,13 +11,15 @@ filter_ipv4 <"${LOCAL_BANLIST}" | nft_list 'add element inet filter ban4' '' || 
 filter_ipv6 <"${LOCAL_BANLIST}" | nft_list 'add element inet filter ban6' '' || :
 
 # allow HTTP/HTTPS traffic from Cloudflare IPs
-nft_list 'add rule inet filter input ip saddr' 'tcp dport { 80, 443 } accept' </var/tmp/cloudflare-ipv4.txt || :
-nft_list 'add rule inet filter input ip saddr' 'udp dport 443 accept' </var/tmp/cloudflare-ipv4.txt || :
-nft_list 'add rule inet filter input ip6 saddr' 'tcp dport { 80, 443 } accept' </var/tmp/cloudflare-ipv6.txt || :
-nft_list 'add rule inet filter input ip6 saddr' 'udp dport 443 accept' </var/tmp/cloudflare-ipv6.txt || :
+nft_list 'add rule inet filter input ip saddr' 'tcp dport { 80, 443 } accept' </var/tmp/cloudflare-ipv4.txt || : &
+nft_list 'add rule inet filter input ip saddr' 'udp dport 443 accept' </var/tmp/cloudflare-ipv4.txt || : &
+nft_list 'add rule inet filter input ip6 saddr' 'tcp dport { 80, 443 } accept' </var/tmp/cloudflare-ipv6.txt || : &
+nft_list 'add rule inet filter input ip6 saddr' 'udp dport 443 accept' </var/tmp/cloudflare-ipv6.txt || : &
 
 # disallow traffic from bots
-sort -u /var/tmp/{google,bots}-*-ipv4.txt | nft_list 'add rule inet filter input ip saddr' 'drop' || :
-sort -u /var/tmp/{google,bots}-*-ipv6.txt | nft_list 'add rule inet filter input ip6 saddr' 'drop' || :
+sort -u /var/tmp/{google,bots}-*-ipv4.txt | nft_list 'add rule inet filter input ip saddr' 'drop' || : &
+sort -u /var/tmp/{google,bots}-*-ipv6.txt | nft_list 'add rule inet filter input ip6 saddr' 'drop' || : &
+
+wait
 
 logger 'done'
