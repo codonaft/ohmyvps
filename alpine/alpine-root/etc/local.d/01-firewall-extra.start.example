@@ -34,6 +34,29 @@ filter_ipv6 <"${SSH_ALLOWLIST}" | nft_list 'add rule inet filter input ip6 saddr
 #  nft add rule inet filter input tcp dport "${SSH_PORT}" accept
 #fi
 
+## allow HTTP/HTTPS traffic from Cloudflare IPs
+#{
+#  [ ! -f /var/tmp/cloudflare-ipv4.txt ] || [ ! -f /var/tmp/cloudflare-ipv6.txt ] && update-cloudflare-ips.sh || :
+#
+#  [ -f /usr/sbin/nginx ] && {
+#    nft_list 'add rule inet filter input ip saddr' 'tcp dport { 80, 443 } accept' < /var/tmp/cloudflare-ipv4.txt
+#    nft_list 'add rule inet filter input ip saddr' 'udp dport 443 accept' < /var/tmp/cloudflare-ipv4.txt
+#    nft_list 'add rule inet filter input ip6 saddr' 'tcp dport { 80, 443 } accept' < /var/tmp/cloudflare-ipv6.txt
+#    nft_list 'add rule inet filter input ip6 saddr' 'udp dport 443 accept' < /var/tmp/cloudflare-ipv6.txt
+#  }
+#} &
+#
+## disallow traffic from bots
+#{
+#  [ ! -f /var/tmp/google-googlebot-ipv4.txt ] && update-google-ips.sh || :
+#  [ ! -f /var/tmp/bots-amazon-ipv4.txt ] && update-bot-ips.sh || :
+#
+#  sort -u /var/tmp/{google,bots}-*-ipv4.txt | nft_list 'add rule inet filter input ip saddr' 'drop'
+#  sort -u /var/tmp/{google,bots}-*-ipv6.txt | nft_list 'add rule inet filter input ip6 saddr' 'drop'
+#} &
+#
+#wait
+
 # allow HTTP/HTTPS traffic from all IPs
 if [ -f /usr/sbin/nginx ] ; then
   nft add rule inet filter input tcp dport '{ 80, 443 }' accept
