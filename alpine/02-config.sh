@@ -63,6 +63,7 @@ export WORLD_PACKAGES=(
   #nginx-mod-http-brotli
   #nginx
   podman
+  #py3-langdetect
   py3-psutil
   rsync
   rtorrent
